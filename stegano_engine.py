@@ -67,13 +67,60 @@ class SteganographyEngine:
             ValueError: Se a mensagem for demasiado longa para a imagem.
             FileNotFoundError: Se a imagem original não existir.
         """
-        # 1. Abrir a imagem com Image.open(image_path).
-        # 2. Validar se a imagem suporta a mensagem (ver Dica Thales abaixo).
-        # 3. Converter a mensagem para binário (_message_to_binary).
-        # 4. Iterar sobre os pixéis e alterar o LSB de cada canal (R, G, B) 
-        #          para corresponder aos bits da mensagem.
-        # 5. Salvar a nova imagem em output_path.
-        pass
+
+        # abrir imagem e garantir modo RGB
+        with Image.open(image_path) as img:
+            img = img.convert('RGB')
+            # bota pixel na memoria
+            pixels = list(img.getdata())
+
+            width, height = img.size
+
+            # prepara mensagtem
+            binary_message = self._message_to_binary(message)
+            num_bits_needed = len(binary_message)
+            total_pixels = width * height
+            
+            max_cap = total_pixels * 3
+
+            # validacao
+            if num_bits_needed > max_cap:
+                raise ValueError(
+                    f"Mensagem demasiado grande! Necessários: {num_bits_needed} bits, "
+                    f"Disponíveis: {max_cap} bits. Tente uma mensagem menor ou imagem maior."
+                )
+
+            print(f"A esconder {num_bits_needed} bits em {width}x{height} pixeis...")
+            
+            # processo de esteganografia
+            bit_iterator = iter(binary_message)
+
+            new_pixels = []
+
+            for pixel in pixels:
+                r, g, b = pixel
+                current_pixel_channels = [r, g, b]
+                
+                # 0 - R, 1 - G, 2 - B
+                for i in range(3):
+                    try:
+                        #proximo bit da mensagem
+                        bit = next(bit_iterator)
+
+                        # (Valor & 11111110) | Bit
+                        current_pixel_channels[i] = (current_pixel_channels[i] & ~1 | int(bit))
+                    except StopIteration:
+                        break
+
+                new_pixels.append(tuple(current_pixel_channels))
+
+            # criar nova imagem
+            new_img = Image.new('RGB', image.size)
+            new_img.putdata(new_pixels)
+
+            # salvar imagem
+            new_img.save(output_path)
+            print(f"Imagem salva em {output_path}")
 
     def decode(self, image_path: Path) -> str:
         """
