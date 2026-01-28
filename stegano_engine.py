@@ -71,6 +71,7 @@ class SteganographyEngine:
         # abrir imagem e garantir modo RGB
         with Image.open(image_path) as img:
             img = img.convert('RGB')
+            
             # bota pixel na memoria
             pixels = list(img.getdata())
 
@@ -115,7 +116,7 @@ class SteganographyEngine:
                 new_pixels.append(tuple(current_pixel_channels))
 
             # criar nova imagem
-            new_img = Image.new('RGB', image.size)
+            new_img = Image.new('RGB', img.size)
             new_img.putdata(new_pixels)
 
             # salvar imagem
@@ -132,8 +133,40 @@ class SteganographyEngine:
         Returns:
             str: A mensagem descodificada.
         """
-        # TODO: 1. Abrir a imagem.
-        # TODO: 2. Extrair o LSB de cada canal de cada pixel.
-        # TODO: 3. Juntar os bits até encontrar o delimitador de fim de mensagem.
-        # TODO: 4. Converter os bits para texto (_binary_to_message).
-        pass
+        with Image.open(image_path) as img:
+            img = img.convert("RGB")
+            
+            # bota pixel na memoria
+            pixels = list(img.getdata())
+            
+            binary_data = ""
+            
+            # pre-calcular o delimitador em binário para sabermos quando parar
+            delimiter_binary = ''.join([format(ord(char), '08b') for char in self.delimiter])
+            
+            # iterador para os pixeis
+            pixel_iterator = iter(pixels)
+            
+            while True:
+                try:
+                    r, g, b = next(pixel_iterator)
+                    channels = [r, g, b]
+                    
+                    for channel in channels:
+                        # extrair o lsb
+                        extracted_bit = channel & 1
+                        binary_data += str(extracted_bit)
+                        
+                        # otimizacao de paragem
+                        # verificar se o fim da string binária corresponde ao delimitador e apenas se tive bits suficientes
+                        if len(binary_data) >= len(delimiter_binary):
+                            if binary_data.endswith(delimiter_binary):
+                                # encontramos o fim da mensagem
+                                return self._binary_to_message(binary_data)
+                                
+                except StopIteration:
+                    # acabaram os pixeis da imagem e não encontramos o delimitador
+                    break
+            
+            # se chegamos aqui não encontramos a mensagem
+            return "Aviso: Nenhuma mensagem oculta encontrada ou delimitador corrompido."
