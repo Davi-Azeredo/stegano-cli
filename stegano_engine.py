@@ -11,21 +11,48 @@ class SteganographyEngine:
     def __init__(self):
         # Podes adicionar configurações aqui (ex: encoding type)
         self.encoding = 'utf-8'
+        self.delimiter = '#####'
 
     def _message_to_binary(self, message: str) -> str:
         """
-        TODO: Converter a string da mensagem numa string de bits (ex: 'A' -> '01000001').
-        Dica: Usa as funções ord(), format() e join().
-        Não te esqueças de adicionar um delimitador no fim para saber onde a mensagem acaba.
+        Converter a string da mensagem numa string de bits (ex: 'A' -> '01000001')
         """
-        pass
+
+        # add delimitador
+        full_message = message + self.delimiter
+
+        # gerar lista de bits formatado com 8 posicoes
+        binary_list = [format(ord(char), '08b') for char in full_message]
+
+        # lista gigante
+        return ''.join(binary_list)
 
     def _binary_to_message(self, binary_data: str) -> str:
         """
-        TODO: Converter a string de bits de volta para texto.
-        Dica: Corta a string em blocos de 8 bits e usa chr().
+        Converter a string de bits de volta para texto.
         """
-        pass
+        all_bytes = []
+
+        # itera a sting de 8 em 8
+        for i in range(0, len(binary_data), 8):
+            # pega os 8 bits
+            byte = binary_data[i:i+8]
+
+            #se sobrar pedaço menor que 8 bits -> erro
+            if len(byte) < 8:
+                raise ValueError("Binary data is not a multiple of 8 bits")
+
+            # converte os bits para char
+            all_bytes.append(chr(int(byte, 2)))
+
+        # junta todos os chars
+        full_text = ''.join(all_bytes)
+
+        # extrai apenas mensagem ate ao delimitador
+        if self.delimiter in full_text:
+            return full_text.split(self.delimiter)[0]
+        else:
+            raise ValueError("Delimiter not found in binary data: " + full_text)
 
     def encode(self, image_path: Path, message: str, output_path: Path) -> None:
         """
@@ -40,12 +67,12 @@ class SteganographyEngine:
             ValueError: Se a mensagem for demasiado longa para a imagem.
             FileNotFoundError: Se a imagem original não existir.
         """
-        # TODO: 1. Abrir a imagem com Image.open(image_path).
-        # TODO: 2. Validar se a imagem suporta a mensagem (ver Dica Thales abaixo).
-        # TODO: 3. Converter a mensagem para binário (_message_to_binary).
-        # TODO: 4. Iterar sobre os pixéis e alterar o LSB de cada canal (R, G, B) 
+        # 1. Abrir a imagem com Image.open(image_path).
+        # 2. Validar se a imagem suporta a mensagem (ver Dica Thales abaixo).
+        # 3. Converter a mensagem para binário (_message_to_binary).
+        # 4. Iterar sobre os pixéis e alterar o LSB de cada canal (R, G, B) 
         #          para corresponder aos bits da mensagem.
-        # TODO: 5. Salvar a nova imagem em output_path.
+        # 5. Salvar a nova imagem em output_path.
         pass
 
     def decode(self, image_path: Path) -> str:
